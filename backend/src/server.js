@@ -3,38 +3,37 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { ENV } from "../env.js";
 import path from "path";
-import { fileURLToPath } from "url";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = path.resolve();
 
 const app = express();
+
+// Middlewares
 app.use(express.json());
 app.use(cookieParser());
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: "http://localhost:5173", // frontend URL
     credentials: true,
   })
 );
 
-// API route
-app.get("/", (req, res) => {
-  res.json({ message: "API working now!" });
+// Backend API route
+app.get("/api", (req, res) => {
+  res.json({ success: true, message: "Backend API working!" });
 });
 
+// ----------- Production Mode ----------- //
 if (ENV.NODE_ENV === "production") {
-  const frontendPath = path.join(__dirname, "..", "..", "admin", "dist");
-  console.log("Serving frontend from:", frontendPath);
+  app.use(express.static(path.join(__dirname, "../admin/dist")));
 
-  app.use(express.static(frontendPath));
-
-  // 👇 Ignore only /api routes
-  app.get("/*", (req, res) => {
-    res.sendFile(path.join(frontendPath, "index.html"));
+  app.get("/{*any}", (req, res) => {
+    res.sendFile(path.join(__dirname, "../admin", "dist", "index.html"));
   });
 }
+// -------------------------------------- //
 
+// Start server
 app.listen(ENV.PORT, () => {
-  console.log(`Server running at http://localhost:${ENV.PORT}`);
+  console.log(`Server running at: http://localhost:${ENV.PORT}`);
 });
