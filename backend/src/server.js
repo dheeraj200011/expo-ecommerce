@@ -1,10 +1,13 @@
 import express from "express";
-import dotenv from "dotenv";
 import cors from "cors";
 import cookie from "cookie-parser";
+import { ENV } from "../env.js";
+import path from "path";
+import { fileURLToPath } from "url";
 
-dotenv.config();
-const port = process.env.PORT;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
 app.use(express.json());
 app.use(cookie());
@@ -21,6 +24,16 @@ app.use(
 
 // server
 
-app.listen(port, () => {
-  console.log(`server is running on port ${port}`);
+// ye lines important hai
+if (ENV.NODE_ENV === "production") {
+  app.use(express.static(path.join(__dirname, "../admin/dist"))); // ye frontend ko store or serve karta hai
+
+  // ye kisi bhi aisi link jo backend me nhi hai wha index.html ko dikhayega phir aage se routing kaam karegi
+  app.get("/{*any}", (req, res) => {
+    res.sendFile(path.join(__dirname, "../admin", "dist", "index.html"));
+  });
+}
+
+app.listen(ENV.PORT, () => {
+  console.log(`server is running on port ${ENV.PORT}`);
 });
