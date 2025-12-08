@@ -1,37 +1,42 @@
 import express from "express";
 import cors from "cors";
-import cookie from "cookie-parser";
+import cookieParser from "cookie-parser";
 import { ENV } from "../env.js";
 import path from "path";
+import { fileURLToPath } from "url";
 
-const __dirname = path.resolve();
+// Fix __dirname for ESM
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use(express.json());
-app.use(cookie());
+app.use(cookieParser());
 app.use(
   cors({
-    origin: "http://localhost:5173/",
+    origin: "http://localhost:5173",
     credentials: true,
   })
 );
 
 // middlewares
 
-// routes
+// routes add here...
 
-// server
-
-// ye lines important hai
+// Production static serve
 if (ENV.NODE_ENV === "production") {
-  app.use(express.static(path.join(__dirname, "../admin/dist"))); // ye frontend ko store or serve karta hai
+  const frontendPath = path.join(__dirname, "..", "..", "admin", "dist");
+  console.log("Serving frontend from: ", frontendPath);
 
-  // ye kisi bhi aisi link jo backend me nhi hai wha index.html ko dikhayega phir aage se routing kaam karegi
-  app.get("/{*any}", (req, res) => {
-    res.sendFile(path.join(__dirname, "../admin", "dist", "index.html"));
+  // Serve static frontend files
+  app.use(express.static(frontendPath));
+
+  // Handle frontend routing (React)
+  app.get("/*", (req, res) => {
+    res.sendFile(path.join(frontendPath, "index.html"));
   });
 }
 
 app.listen(ENV.PORT, () => {
-  console.log(`server is running on port ${ENV.PORT}`);
+  console.log(`server running on port ${ENV.PORT}`);
 });
